@@ -6,6 +6,28 @@ ARXwindow::ARXwindow(QWidget *parent)
     , ui(new Ui::ARXwindow)
 {
     ui->setupUi(this);
+
+    // Ustawienia minimalnych i maksymalnych wartości SpinBoxów
+    ui->SpinBox_WektorA->setMinimum(-1000.0);
+    ui->SpinBox_WektorA->setMaximum(1000.0);
+    ui->SpinBox_WektorA->setSingleStep(0.01);
+    ui->SpinBox_WektorA->setDecimals(4);
+
+    ui->SpinBox_WektorB->setMinimum(-1000.0);
+    ui->SpinBox_WektorB->setMaximum(1000.0);
+    ui->SpinBox_WektorB->setSingleStep(0.01);
+    ui->SpinBox_WektorB->setDecimals(4);
+
+    ui->spinBoxOpoznienie->setMinimum(1);
+    ui->spinBoxOpoznienie->setMaximum(100);
+    ui->spinBoxOpoznienie->setSingleStep(1);
+
+
+
+    ui->doubleSpinBox_sigma->setMinimum(0.0);
+    ui->doubleSpinBox_sigma->setMaximum(100.0);
+    ui->doubleSpinBox_sigma->setSingleStep(0.01);
+    ui->doubleSpinBox_sigma->setDecimals(3);
 }
 
 ARXwindow::~ARXwindow()

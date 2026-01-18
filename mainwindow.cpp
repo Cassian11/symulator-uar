@@ -138,6 +138,8 @@ MainWindow::MainWindow(QWidget *parent)
     mainX->setTitleText("Czas [s]");
     mainY->setTitleText("Wartość");
 
+    mainX->setTickCount(11);
+
     Mainchart->addAxis(mainX, Qt::AlignBottom);
     Mainchart->addAxis(mainY, Qt::AlignLeft);
 
@@ -279,31 +281,57 @@ void MainWindow::on_Square_Button_clicked()
 void MainWindow::on_spinBOX_WzmocK_editingFinished()
 {
     symulator.setPID_Kp(ui->spinBOX_WzmocK->value());
+    ui->spinBOX_WzmocK->setMinimum(0.0);
+    ui->spinBOX_WzmocK->setMaximum(1000.0);
+    ui->spinBOX_WzmocK->setSingleStep(0.1);
+    ui->spinBOX_WzmocK->setDecimals(4);
 }
 
 void MainWindow::on_spinBOX_Amplituda_editingFinished()
 {
     symulator.setGeneratorA(ui->spinBOX_Amplituda->value());
+    ui->spinBOX_Amplituda->setMinimum(0.0);
+    ui->spinBOX_Amplituda->setMaximum(1000.0);
+    ui->spinBOX_Amplituda->setSingleStep(0.1);
+    ui->spinBOX_Amplituda->setDecimals(4);
 }
 
 void MainWindow::on_spinBOX_Czstotliwosc_editingFinished()
 {
     symulator.setGeneratorTRZ(ui->spinBOX_Czstotliwosc->value());
+    ui->spinBOX_Czstotliwosc->setMinimum(0.01);
+    ui->spinBOX_Czstotliwosc->setMaximum(1000.0);
+    ui->spinBOX_Czstotliwosc->setSingleStep(0.01);
+    ui->spinBOX_Czstotliwosc->setDecimals(4);
 }
 
 void MainWindow::on_spinBOX_Td_editingFinished()
 {
     symulator.setPID_Td(ui->spinBOX_Td->value());
+    ui->spinBOX_Td->setMinimum(0.0);
+    ui->spinBOX_Td->setMaximum(1000.0);
+    ui->spinBOX_Td->setSingleStep(0.1);
+    ui->spinBOX_Td->setDecimals(4);
 }
 
 void MainWindow::on_spinBOX_Ti_editingFinished()
 {
     symulator.setPID_Ti(ui->spinBOX_Ti->value());
+    ui->spinBOX_Ti->setMinimum(0.0);
+    ui->spinBOX_Ti->setMaximum(1000.0);
+    ui->spinBOX_Ti->setSingleStep(0.1);
+    ui->spinBOX_Ti->setDecimals(4);
 }
 
 void MainWindow::on_spinBOX_Interwal_editingFinished()
 {
     symulator.setGeneratorTT(ui->spinBOX_Interwal->value());
+    ui->spinBOX_Interwal->setMinimum(1);
+    ui->spinBOX_Interwal->setMaximum(9999);
+    ui->spinBOX_Interwal->setSingleStep(1);
+    ui->spinBOX_Interwal->setDecimals(4);
+
+
 }
 
 void MainWindow::on_radio_przed_toggled(bool checked)
@@ -341,6 +369,18 @@ void MainWindow::on_STOP_Bttun_clicked()
 void MainWindow::on_RESET_Button_clicked()
 {
     symulator.reset();
+
+    ui->spinBOX_WzmocK->setValue(0);
+    ui->spinBOX_Ti->setValue(0);
+    ui->spinBOX_Td->setValue(0);
+    ui->spinBOX_Amplituda->setValue(0);
+    ui->spinBOX_Czstotliwosc->setValue(0);
+    ui->spinBOX_Interwal->setValue(200);
+
+
+    ui->radio_przed->setChecked(false);
+    ui->radio_pod->setChecked(false);
+
     wyczyscWykresy();
 }
 
