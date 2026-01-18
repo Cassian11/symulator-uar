@@ -47,5 +47,20 @@ void ARXwindow::on_Remove_Button_wektorB_clicked()
 
 void ARXwindow::on_Zatwierdz_Button_clicked()
 {
+    // Pobranie wektorów
+    std::vector<double> wektorA, wektorB;
+    for (int i = 0; i < ui->listWidget_wektorA->count(); ++i)
+        wektorA.push_back(ui->listWidget_wektorA->item(i)->text().toDouble());
+    for (int i = 0; i < ui->listWidget_wektorB->count(); ++i)
+        wektorB.push_back(ui->listWidget_wektorB->item(i)->text().toDouble());
 
+    // Pobranie spinboxów
+    int uchyb = static_cast<int>(ui->spinBoxOpoznienie->value());
+    double sygma = ui->doubleSpinBox_sigma->value();
+
+    // Emitowanie sygnału
+    emit zatwierdzonoARX(wektorA, wektorB, uchyb, sygma);
+
+    // Zamknięcie okna (opcjonalnie)
+    this->close();
 }

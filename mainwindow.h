@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include "Symulator.h"
 #include "arxwindow.h"
+#include "qvalueaxis.h"
 
 #include <QTimer>
 
@@ -54,19 +55,14 @@ private slots:
 
     void on_Konf_ARX_Button_clicked();
 
-    void onStartClicked();
-
+    void ustawARXDane(const std::vector<double> &a,
+                      const std::vector<double> &b,
+                      int opoznienie,
+                      double szum);
 
     void on_STOP_Bttun_clicked();
 
     void on_RESET_Button_clicked();
-
-
-    void onKrokSymulacji(int k,
-                         double w,
-                         double y,
-                         double e,
-                         double u);
 
 private:
     Ui::MainWindow *ui;
@@ -83,10 +79,23 @@ private:
     QLineSeries *seriaRegulowana;
     QLineSeries *seriaZad;
 
-    QLineSeries *seriaY; // y(k) → getWyjscie()
-    QLineSeries *seriaW; // w(k) → getWartoscZadana()
+    QValueAxis *mainX;
+    QValueAxis *mainY;
+
+    QValueAxis *uchybX;
+    QValueAxis *uchybY;
+
+    QValueAxis *regX;
+    QValueAxis *regY;
+
+    QValueAxis *pidX;
+    QValueAxis *pidY;
+
 
     QTimer *timer;
     double T; // okres próbkowania [s]
+
+    void wyczyscWykresy();
+
 };
 #endif // MAINWINDOW_H

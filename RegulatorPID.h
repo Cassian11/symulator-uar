@@ -20,6 +20,10 @@ private:
     static constexpr double EPS = 1e-12; //stała do porównań z zerem
 
 public:
+    double P; // Składnik proporcjonalny
+    double I; // Składnik całkujący
+    double D; // Składnik różniczkujący
+
     RegulatorPID(double Kp_ = 1.0, double Ti_ = 0.0, double Td_ = 0.0, double T_ = 1.0)
         : Kp(Kp_)
         , Ti(Ti_)
@@ -29,7 +33,10 @@ public:
         , akum_wew(0.0)
         , akum_zew(0.0)
         , typCalki(PROSTOKATNY)
-    {} //Konstruktor domyślny regulatora
+        , P(0.0)
+        , I(0.0)
+        , D(0.0)
+    {}
 
     void reset() //resetowanie uchybu,? i ?
     {
@@ -87,16 +94,14 @@ public:
     double symuluj(double uchyb)
     {
         // --- P ---
-        double P = Kp * uchyb; //liczenie składnika proporcjonalnego P=Kp*e
+        P = Kp * uchyb; // ZAPISZ do P!
 
         // --- I ---
-        double I = 0.0; //tworzenie zmiennej do przechowywania wartości
-        bool czy_calka = (typCalki != ZERO)
-                         && (Ti > EPS); //sprawdzanie czy to całka i unikanie dzielenia przez 0
+        I = 0.0;
+        bool czy_calka = (typCalki != ZERO) && (Ti > EPS);
 
         if (czy_calka) {
-            switch (typCalki) //wybór metody całkowania
-            {
+            switch (typCalki) {
             case PROSTOKATNY:
             case Wew:
                 akum_wew += (T / Ti) * uchyb;
@@ -113,19 +118,20 @@ public:
                 I = akum_zew / Ti;
                 break;
 
-            default: //zabezpieczenie na wypadek nieznanego typu
+            default:
                 I = 0.0;
                 break;
             }
         }
 
         // --- D ---
-        double D = 0.0; //różniczka
-        if (Td > EPS)
-            D = Td * (uchyb - uchyb_poprzedni) / T; //aproksymacja pochodnej
+        D = 0.0; // Resetuj D
+        if (Td > EPS) {
+            D = Td * (uchyb - uchyb_poprzedni) / T;
+        }
 
-        double PID = P + I + D;  //suma składników P I D
-        uchyb_poprzedni = uchyb; //akutalizacja poprzedniego uchybu
+        double PID = P + I + D;
+        uchyb_poprzedni = uchyb;
 
         return PID;
     }

@@ -14,28 +14,117 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 
-    , symulator(GeneratorSygnalu(), RegulatorPID(), ModelARX({1}, {1}))
+    , symulator(GeneratorSygnalu(), RegulatorPID(), ModelARX({0}, {0}))
 
 {
     ui->setupUi(this);
     this->showMaximized();
 
-    connect(&symulator,
-            &SymulatorUAR::krokWykonany,
-            this,
-            &MainWindow::onKrokSymulacji);
 
+    //----Serie----//
     seriaP = new QLineSeries();
     seriaI = new QLineSeries();
     seriaD = new QLineSeries();
+
     seriaUchyb = new QLineSeries();
     seriaRegulator = new QLineSeries();
     seriaZad = new QLineSeries();
     seriaRegulowana = new QLineSeries();
+    //----Tytuły----//
+    seriaZad->setName("Wartość zadana");
+    seriaRegulowana->setName("Wartość regulowana");
+
+    seriaP->setName("P");
+    seriaI->setName("I");
+    seriaD->setName("D");
+
+    seriaUchyb->setName("Uchyb");
+    seriaRegulator->setName("Sterowanie u");
+
+
 
     //----MAIN----//
     QChart *Mainchart = new QChart();
     QChartView *MainchartView = new QChartView(Mainchart);
+
+    connect(&symulator,
+            &SymulatorUAR::krokWykonany,
+            this,
+            [=](double w, double y, double e, double u,
+                int k, double P, double I, double D)
+            {
+                double t = k * symulator.getInterwalMs() / 1000.0;
+                double windowTime = 10.0;
+
+                // ==== MAIN CHART ====
+                seriaZad->append(t, w);
+                seriaRegulowana->append(t, y);
+
+                double minY = w, maxY = w;
+                for (const QPointF &p : seriaZad->points()) {
+                    minY = std::min(minY, p.y());
+                    maxY = std::max(maxY, p.y());
+                }
+                for (const QPointF &p : seriaRegulowana->points()) {
+                    minY = std::min(minY, p.y());
+                    maxY = std::max(maxY, p.y());
+                }
+
+                double margin = (maxY - minY) * 0.1;
+                if (margin < 1e-6) margin = 1.0;
+                mainY->setRange(minY - margin, maxY + margin);
+                mainX->setRange(t > windowTime ? t - windowTime : 0, t);
+
+                // ==== PID CHART ====
+                seriaP->append(t, P);
+                seriaI->append(t, I);
+                seriaD->append(t, D);
+
+                double minPID = P, maxPID = P;
+                auto pidMinMax = [&](QLineSeries *s) {
+                    for (const QPointF &pt : s->points()) {
+                        minPID = std::min(minPID, pt.y());
+                        maxPID = std::max(maxPID, pt.y());
+                    }
+                };
+
+                pidMinMax(seriaP);
+                pidMinMax(seriaI);
+                pidMinMax(seriaD);
+
+                double pidMargin = (maxPID - minPID) * 0.1;
+                if (pidMargin < 1e-6) pidMargin = 1.0;
+                pidY->setRange(minPID - pidMargin, maxPID + pidMargin);
+                pidX->setRange(t > windowTime ? t - windowTime : 0, t);
+
+                // ==== UCHYB ====
+                seriaUchyb->append(t, e);
+
+                double minE = e, maxE = e;
+                for (const QPointF &p : seriaUchyb->points()) {
+                    minE = std::min(minE, p.y());
+                    maxE = std::max(maxE, p.y());
+                }
+
+                double eMargin = (maxE - minE) * 0.1;
+                if (eMargin < 1e-6) eMargin = 1.0;
+                uchybY->setRange(minE - eMargin, maxE + eMargin);
+                uchybX->setRange(t > windowTime ? t - windowTime : 0, t);
+
+                // ==== REGULATOR ====
+                seriaRegulator->append(t, u);
+
+                double minU = u, maxU = u;
+                for (const QPointF &p : seriaRegulator->points()) {
+                    minU = std::min(minU, p.y());
+                    maxU = std::max(maxU, p.y());
+                }
+
+                double uMargin = (maxU - minU) * 0.1;
+                if (uMargin < 1e-6) uMargin = 1.0;
+                regY->setRange(minU - uMargin, maxU + uMargin);
+                regX->setRange(t > windowTime ? t - windowTime : 0, t);
+            });
 
     MainchartView->setMinimumSize(600, 400);
 
@@ -43,14 +132,17 @@ MainWindow::MainWindow(QWidget *parent)
     Mainchart->addSeries(seriaRegulowana);
     Mainchart->setTitle("Zadana i Regulowana");
 
-    QValueAxis *mainX = new QValueAxis();
-    QValueAxis *mainY = new QValueAxis();
+    mainX = new QValueAxis();
+    mainY = new QValueAxis();
 
     mainX->setTitleText("Czas [s]");
     mainY->setTitleText("Wartość");
 
     Mainchart->addAxis(mainX, Qt::AlignBottom);
     Mainchart->addAxis(mainY, Qt::AlignLeft);
+
+    MainchartView->setRenderHint(QPainter::Antialiasing);
+    Mainchart->setAnimationOptions(QChart::SeriesAnimations);
 
     seriaZad->attachAxis(mainX);
     seriaZad->attachAxis(mainY);
@@ -62,26 +154,30 @@ MainWindow::MainWindow(QWidget *parent)
     //----PID----//
     QChart *PIDchart = new QChart();
     QChartView *PIDchartView = new QChartView(PIDchart);
+
     PIDchart->addSeries(seriaP);
     PIDchart->addSeries(seriaI);
     PIDchart->addSeries(seriaD);
-    PIDchart->setTitle("Sładowe Sterowania");
+    PIDchart->setTitle("Sładowe Sterowania PID");
 
-    QValueAxis *axisX = new QValueAxis();
-    QValueAxis *axisY = new QValueAxis();
+    pidX = new QValueAxis();
+    pidY = new QValueAxis();
 
-    axisX->setTitleText("Czas [s]");
-    axisY->setTitleText("Wartość");
+    pidX->setTitleText("Czas [s]");
+    pidY->setTitleText("Wartość");
 
-    PIDchart->addAxis(axisX, Qt::AlignBottom);
-    PIDchart->addAxis(axisY, Qt::AlignLeft);
+    PIDchart->addAxis(pidX, Qt::AlignBottom);
+    PIDchart->addAxis(pidY, Qt::AlignLeft);
 
-    seriaP->attachAxis(axisX);
-    seriaP->attachAxis(axisY);
-    seriaI->attachAxis(axisX);
-    seriaI->attachAxis(axisY);
-    seriaD->attachAxis(axisX);
-    seriaD->attachAxis(axisY);
+    PIDchartView->setRenderHint(QPainter::Antialiasing);
+    PIDchart->setAnimationOptions(QChart::SeriesAnimations);
+
+    seriaP->attachAxis(pidX);
+    seriaP->attachAxis(pidY);
+    seriaI->attachAxis(pidX);
+    seriaI->attachAxis(pidY);
+    seriaD->attachAxis(pidX);
+    seriaD->attachAxis(pidY);
     ui->horizontalLayout_4->addWidget(PIDchartView, 1);
 
     //----Uchyb----//
@@ -91,14 +187,17 @@ MainWindow::MainWindow(QWidget *parent)
     Uchybchart->addSeries(seriaUchyb);
     Uchybchart->setTitle("Uchyb");
 
-    QValueAxis *uchybX = new QValueAxis();
-    QValueAxis *uchybY = new QValueAxis();
+    uchybX = new QValueAxis();
+    uchybY = new QValueAxis();
 
     uchybX->setTitleText("Czas [s]");
     uchybY->setTitleText("Wartość");
 
     Uchybchart->addAxis(uchybX, Qt::AlignBottom);
     Uchybchart->addAxis(uchybY, Qt::AlignLeft);
+
+    UchybchartView->setRenderHint(QPainter::Antialiasing);
+    Uchybchart->setAnimationOptions(QChart::SeriesAnimations);
 
     seriaUchyb->attachAxis(uchybX);
     seriaUchyb->attachAxis(uchybY);
@@ -111,8 +210,8 @@ MainWindow::MainWindow(QWidget *parent)
     Regulatorchart->addSeries(seriaRegulator);
     Regulatorchart->setTitle("Regulator");
 
-    QValueAxis *regX = new QValueAxis();
-    QValueAxis *regY = new QValueAxis();
+    regX = new QValueAxis();
+    regY = new QValueAxis();
 
     regX->setTitleText("Czas [s]");
     regY->setTitleText("Wartość");
@@ -120,12 +219,47 @@ MainWindow::MainWindow(QWidget *parent)
     Regulatorchart->addAxis(regX, Qt::AlignBottom);
     Regulatorchart->addAxis(regY, Qt::AlignLeft);
 
+    RegulatorchartView->setRenderHint(QPainter::Antialiasing);
+    Regulatorchart->setAnimationOptions(QChart::SeriesAnimations);
+
     seriaRegulator->attachAxis(regX);
     seriaRegulator->attachAxis(regY);
 
     ui->horizontalLayout_4->addWidget(RegulatorchartView, 1);
     RegulatorchartView->setMinimumSize(0, 300);
 }
+
+void MainWindow::wyczyscWykresy()
+{
+    // MAIN
+    seriaZad->clear();
+    seriaRegulowana->clear();
+
+    // PID
+    seriaP->clear();
+    seriaI->clear();
+    seriaD->clear();
+
+    // UCHYB
+    seriaUchyb->clear();
+
+    // REGULATOR
+    seriaRegulator->clear();
+
+    // Reset osi
+    mainX->setRange(0, 10);
+    mainY->setRange(-1, 1);
+
+    pidX->setRange(0, 10);
+    pidY->setRange(-1, 1);
+
+    uchybX->setRange(0, 10);
+    uchybY->setRange(-1, 1);
+
+    regX->setRange(0, 10);
+    regY->setRange(-1, 1);
+}
+
 
 MainWindow::~MainWindow()
 {
@@ -207,23 +341,25 @@ void MainWindow::on_STOP_Bttun_clicked()
 void MainWindow::on_RESET_Button_clicked()
 {
     symulator.reset();
+    wyczyscWykresy();
 }
 
-
+void MainWindow::ustawARXDane(const std::vector<double> &a,
+                              const std::vector<double> &b,
+                              int opoznienie,
+                              double szum)
+{
+    symulator.setARX(a, b, opoznienie, szum);
+}
 
 void MainWindow::on_Konf_ARX_Button_clicked()
 {
     if (!arxwindow) {
         arxwindow = new ARXwindow(this);
     }
+    connect(arxwindow, &ARXwindow::zatwierdzonoARX, this, &MainWindow::ustawARXDane);
 
     arxwindow->show();
     arxwindow->raise();
     arxwindow->activateWindow();
 }
-
-
-
-
-
-

@@ -16,6 +16,11 @@ public:
     explicit ARXwindow(QWidget *parent = nullptr);
     ~ARXwindow();
 
+signals:
+    void zatwierdzonoARX(const std::vector<double> &a,
+                         const std::vector<double> &b,
+                         int opoznienie,
+                         double szum);
 private slots:
 
     void on_Add_Button_wektorA_clicked();
